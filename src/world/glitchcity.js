@@ -36,8 +36,8 @@ export const glitchcity = (function() {
 
     class BiomeGenerator {
         GetBlock(x,y) {
-            const gridSize = 2500
-            const roadWidth = 250
+            const gridSize = 2000
+            const roadWidth = 150
             const currentGrid = [Math.floor(x/gridSize),Math.floor(y/gridSize)]
             var points = []
 
