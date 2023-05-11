@@ -4,22 +4,9 @@ import {biomes} from './biomes.js';
 
 export const terrain = (function() {
   
-  const _MIN_CELL_SIZE = 100;
-  const _FIXED_GRID_SIZE = 10;
+  const _MIN_CELL_SIZE = 1600;
+  const _FIXED_GRID_SIZE = 5;
   const _MIN_CELL_RESOLUTION = 16;
-  const _MIN_NODE_SIZE = 500;
-  const _WORLD_SIZE = 6400;
-  const _MOVE_THRESHOLD = 1600;
-
-  function DictIntersection(dictA, dictB) {
-    const intersection = {};
-    for (let k in dictB) {
-      if (k in dictA) {
-        intersection[k] = dictA[k];
-      }
-    }
-    return intersection
-  }
 
   function DictDifference(dictA, dictB) {
     const diff = {...dictA};
@@ -27,91 +14,6 @@ export const terrain = (function() {
       delete diff[k];
     }
     return diff;
-  }
-
-  class QuadTree {
-    constructor(params) {
-      var min = new THREE.Vector2(-_WORLD_SIZE + (params.camPos.x * _MOVE_THRESHOLD), -_WORLD_SIZE + (params.camPos.y * _MOVE_THRESHOLD));
-      var max = new THREE.Vector2(_WORLD_SIZE + (params.camPos.x * _MOVE_THRESHOLD), _WORLD_SIZE + (params.camPos.y * _MOVE_THRESHOLD));
-
-      const b = new THREE.Box2(min, max);
-
-      this._root = {
-        bounds: b,
-        children: [],
-        center: b.getCenter(new THREE.Vector2()),
-        size: b.getSize(new THREE.Vector2()),
-      };
-    }
-
-    GetChildren() {
-      const children = [];
-      this._GetChildren(this._root, children);
-      return children;
-    }
-
-    _GetChildren(node, target) {
-      if (node.children.length == 0) {
-        target.push(node);
-        return;
-      }
-
-      for (let c of node.children) {
-        this._GetChildren(c, target);
-      }
-    }
-
-    Insert(pos) {
-      this._Insert(this._root, new THREE.Vector2(pos.x, pos.z));
-    }
-
-    _Insert(child, pos) {
-      const distToChild = this._DistanceToChild(child, pos);
-
-      if (distToChild < child.size.x && child.size.x > _MIN_NODE_SIZE) {
-        child.children = this._CreateChildren(child);
-
-        for (let c of child.children) {
-          this._Insert(c, pos);
-        }
-      }
-    }
-
-    _DistanceToChild(child, pos) {
-      return child.center.distanceTo(pos);
-    }
-
-    _CreateChildren(child) {
-      const midpoint = child.bounds.getCenter(new THREE.Vector2());
-
-      // Bottom left
-      const b1 = new THREE.Box2(child.bounds.min, midpoint);
-
-      // Bottom right
-      const b2 = new THREE.Box2(
-        new THREE.Vector2(midpoint.x, child.bounds.min.y),
-        new THREE.Vector2(child.bounds.max.x, midpoint.y));
-
-      // Top left
-      const b3 = new THREE.Box2(
-        new THREE.Vector2(child.bounds.min.x, midpoint.y),
-        new THREE.Vector2(midpoint.x, child.bounds.max.y));
-
-      // Top right
-      const b4 = new THREE.Box2(midpoint, child.bounds.max);
-
-      const children = [b1, b2, b3, b4].map(
-          b => {
-            return {
-              bounds: b,
-              children: [],
-              center: b.getCenter(new THREE.Vector2()),
-              size: b.getSize(new THREE.Vector2())
-            };
-          });
-
-      return children;
-    }
   }
 
   class HeightGenerator {
@@ -155,9 +57,12 @@ export const terrain = (function() {
     _Init(params) {
       const size = new THREE.Vector3(params.width, 0, params.width);
 
+      let materials = [params.material, params.material2, params.material3, params.material4, params.material5, params.material6]
+      let randomMaterial = materials[Math.floor(Math.random() * materials.length)]
+
       this._plane = new THREE.Mesh(
           new THREE.PlaneGeometry(size.x, size.z, params.resolution, params.resolution),
-          params.material);
+          randomMaterial);
       this._plane.castShadow = false;
       this._plane.receiveShadow = true;
       this._plane.rotation.x = -Math.PI / 2;
@@ -262,12 +167,13 @@ export const terrain = (function() {
       }
 
       let c = null;
-      // if (this._pool[w].length > 0) { // checks pool for existing version of chunk //TODO for some reason, pool gets fucked with new version of threejs
-      //   c = this._pool[w].pop();
-      //   c._params = params;
-      // } else {
+      if (this._pool[w].length > 0) { // checks pool for existing version of chunk //TODO for some reason, pool gets fucked with new version of threejs
+        c = this._pool[w].pop();
+        c._params = params;
+        // console.log("ye") //TODO: this is never reached
+      } else {
         c = new TerrainChunk(params);
-      // }
+      }
 
       c.Hide();
 
@@ -296,26 +202,6 @@ export const terrain = (function() {
 
     get Busy() {
       return this._active;
-    }
-
-    Update2() {
-      for (let b of this._queued) {
-        b._Rebuild().next();
-        this._new.push(b);
-      }
-      this._queued = [];
-
-      if (this._active) {
-        return;
-      }
-
-      if (!this._queued.length) {
-        this._RecycleChunks(this._old);
-        for (let b of this._new) {
-          b.Show();
-        }
-        this._Reset();
-      }
     }
 
     // spread creation of terrain chunks over multiple frames
@@ -352,7 +238,9 @@ export const terrain = (function() {
       this._Init(params);
     }
 
+    
     _Init(params) {
+
       this._params = params;
       this._material = new THREE.MeshBasicMaterial({
         wireframe: true,
@@ -361,6 +249,36 @@ export const terrain = (function() {
         side: THREE.FrontSide,//don't know what this does
         // vertexColors: THREE.VertexColors,
       });
+      this._material2 = new THREE.MeshBasicMaterial({//
+        wireframe: true,//
+        wireframeLinewidth: 1,//
+        color: 0x00FFFF,//
+        side: THREE.FrontSide,//
+      });//
+      this._material3 = new THREE.MeshBasicMaterial({//
+        wireframe: true,//
+        wireframeLinewidth: 1,//
+        color: 0xFF00FF,//
+        side: THREE.FrontSide,//
+      });//
+      this._material4 = new THREE.MeshBasicMaterial({//
+        wireframe: true,//
+        wireframeLinewidth: 1,//
+        color: 0xFFFF00,//
+        side: THREE.FrontSide,//
+      });//
+      this._material5 = new THREE.MeshBasicMaterial({//
+        wireframe: true,//
+        wireframeLinewidth: 1,//
+        color: 0x0000FF,//
+        side: THREE.FrontSide,//
+      });//
+      this._material6 = new THREE.MeshBasicMaterial({//
+        wireframe: true,//
+        wireframeLinewidth: 1,//
+        color: 0xFF0000,//
+        side: THREE.FrontSide,//
+      });//
       this._builder = new TerrainChunkRebuilder();
 
       this._InitNoise(params);
@@ -399,6 +317,11 @@ export const terrain = (function() {
       const params = {
         group: this._group,
         material: this._material,
+        material2: this._material2,//
+        material3: this._material3,//
+        material4: this._material4,//
+        material5: this._material5,//
+        material6: this._material6,//
         width: width,
         offset: new THREE.Vector3(offset.x, offset.y, 0),
         resolution: _MIN_CELL_RESOLUTION,
@@ -413,62 +336,8 @@ export const terrain = (function() {
     Update(_) {
       this._builder.Update();
       if (!this._builder.Busy) {
-        this._UpdateVisibleChunks_Quadtree();
+        this._UpdateVisibleChunks_FixedGrid();
       }
-    }
-
-    _LocalizeAroundPlayer(camPos) {
-      return new THREE.Vector2(Math.floor(camPos.x / _MOVE_THRESHOLD), Math.floor(camPos.z / _MOVE_THRESHOLD))
-    }
-
-    _UpdateVisibleChunks_Quadtree() {
-      function _Key(c) {
-        return c.position[0] + '/' + c.position[1] + ' [' + c.dimensions[0] + ']';
-      }
-
-      const q = new QuadTree({
-        camPos: this._LocalizeAroundPlayer(this._params.camera.position)
-      });
-      q.Insert(this._params.camera.position);
-
-      const children = q.GetChildren();
-
-      let newTerrainChunks = {};
-      const center = new THREE.Vector2();
-      const dimensions = new THREE.Vector2();
-      for (let c of children) {
-        c.bounds.getCenter(center);
-        c.bounds.getSize(dimensions);
-
-        const child = {
-          position: [center.x, center.y],
-          bounds: c.bounds,
-          dimensions: [dimensions.x, dimensions.y],
-        };
-
-        const k = _Key(child);
-        newTerrainChunks[k] = child;
-      }
-
-      const intersection = DictIntersection(this._chunks, newTerrainChunks);
-      const difference = DictDifference(newTerrainChunks, this._chunks); //compares list of terrain chunks to ones we already have
-      const recycle = Object.values(DictDifference(this._chunks, newTerrainChunks));
-
-      this._builder._old.push(...recycle);
-
-      newTerrainChunks = intersection;
-
-      for (let k in difference) {
-        const [xp, zp] = difference[k].position;
-
-        const offset = new THREE.Vector2(xp, zp);
-        newTerrainChunks[k] = {
-          position: [xp, zp],
-          chunk: this._CreateTerrainChunk(offset, difference[k].dimensions[0]),
-        };
-      }
-
-      this._chunks = newTerrainChunks;
     }
 
     _UpdateVisibleChunks_FixedGrid() {
@@ -491,7 +360,7 @@ export const terrain = (function() {
         }
       }
       
-      const difference = utils.DictDifference(keys, this._chunks);
+      const difference = DictDifference(keys, this._chunks);
 
       for (let k in difference) {
         if (k in this._chunks) {
@@ -506,28 +375,6 @@ export const terrain = (function() {
           chunk: this._CreateTerrainChunk(offset, _MIN_CELL_SIZE),
         };
       }
-    }
-
-    _UpdateVisibleChunks_Single() {
-      function _Key(xc, zc) {
-        return xc + '/' + zc;
-      }
-
-      // Check the camera's position.
-      const [xc, zc] = this._CellIndex(this._params.camera.position);
-      const newChunkKey = _Key(xc, zc);
-
-      // We're still in the bounds of the previous chunk of terrain.
-      if (newChunkKey in this._chunks) {
-        return;
-      }
-
-      // Create a new chunk of terrain.
-      const offset = new THREE.Vector2(xc * _MIN_CELL_SIZE, zc * _MIN_CELL_SIZE);
-      this._chunks[newChunkKey] = {
-        position: [xc, zc],
-        chunk: this._CreateTerrainChunk(offset, _MIN_CELL_SIZE),
-      };
     }
   }
 
