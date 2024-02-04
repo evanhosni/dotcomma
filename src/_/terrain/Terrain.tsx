@@ -18,8 +18,7 @@ interface Terrain {
 }
 
 export const Terrain = ({ biome }: { biome: Biome }) => {
-  const scene = useThree((state) => state.scene);
-  const camera = useThree((state) => state.camera);
+  const { camera, scene } = useThree();
 
   const terrain: Terrain = {
     group: new THREE.Group(),
