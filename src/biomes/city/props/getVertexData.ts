@@ -5,7 +5,7 @@ import { VertexData, vertexData_default } from "../../../types/VertexData";
 import { blocks } from "../blocks/[blocks]";
 
 const pointsCache: Record<string, THREE.Vector3[]> = {};
-const gridSize = 200;
+const gridSize = 800; //more like 500-800
 export const roadWidth = 10;
 const blendWidth = 50;
 
@@ -108,7 +108,7 @@ const getHeight = (vertexData: VertexData) => {
   let height = 0;
 
   if (vertexData.attributes.blendData.length === 0) {
-    return 20; //vertexData.block.getHeight(vertexData);
+    return 5; //vertexData.block.getHeight(vertexData);
   }
 
   for (let i = 0; i < vertexData.attributes.blendData.length; i++) {
