@@ -8,7 +8,7 @@ import { GameObjectProps } from "../../../../../../objects/types";
 export const Beeple = (props: GameObjectProps) => {
   const ref = useRef<THREE.Group>(null);
   const positionRef = useRef<THREE.Vector3>(new THREE.Vector3(...props.coordinates));
-  const speed = 1;
+  const speed = 0;
 
   useFrame((state, delta) => {
     if (ref.current) {
