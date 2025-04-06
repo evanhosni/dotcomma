@@ -20,7 +20,7 @@ export const BigBeeple = (props: GameObjectProps) => {
   return (
     <Debug>
       <group ref={ref as any}>
-        <GameObject model="/models/beeple.glb" positionRef={positionRef} {...props} scale={[250, 250, 250]} />
+        <GameObject model="/models/apartment.glb" positionRef={positionRef} {...props} scale={[1.5, 1.5, 1.5]} />
       </group>
     </Debug>
   );
